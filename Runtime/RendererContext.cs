@@ -153,12 +153,10 @@ public sealed class RendererContext : IDisposable
         var frame = _graphics!.BeginFrame(clear);
         var imageIndex = frame.FrameIndex;
 
-        // Advance the dynamic allocator
         DynamicAllocator?.BeginFrame(frame.InFlightIndex);
 
         if (_cameraBuffers is { Length: > 0 } cameraBuffers && _cameraDescriptorSets is { Length: > 0 })
         {
-            // Query the first ExtractedView render entity
             ExtractedView? firstView = null;
             foreach (var (_, view) in world.Entities.Query<ExtractedView>())
             {
@@ -181,15 +179,12 @@ public sealed class RendererContext : IDisposable
             }
         }
 
-        // Populate SwapchainTarget in RenderWorld for nodes to use
         var swapchainTarget = new SwapchainTarget(
             _graphics.SwapchainRenderPass,
             _graphics.SwapchainLoadRenderPass,
             _graphics.GetSwapchainFramebuffer(imageIndex),
             frame.Extent);
         world.Set(swapchainTarget);
-
-        // Store the clear color for nodes that need it
         world.Set(clear);
 
         var renderCtx = new RenderContext(_graphics, frame.CommandBuffer, DynamicAllocator);

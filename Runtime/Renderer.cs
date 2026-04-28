@@ -56,7 +56,6 @@ public sealed class Renderer : IDisposable
         Diagnostics.Initialize(Context.AdapterInfo);
         Logger.Debug("Renderer diagnostics initialized.");
 
-        // Load mesh shaders via AssetServer at startup
         var server = world.Resource<AssetServer>();
         var meshVertSpv = server.LoadSync<byte[]>("shaders/mesh.vert.glsl");
         var meshFragSpv = server.LoadSync<byte[]>("shaders/mesh.frag.glsl");
@@ -64,13 +63,12 @@ public sealed class Renderer : IDisposable
         Graph.AddNode("main_pass", new MainPassNode(meshVertSpv, meshFragSpv));
         Logger.Debug("Default MainPassNode added to render graph.");
 
-        // Pipeline cache for deduplicating compiled pipelines across nodes
+        // Pipeline cache deduplicates compiled pipelines across nodes.
         var pipelineCache = new PipelineCache(Context.Graphics);
         RenderWorld.Set(pipelineCache);
         Logger.Debug("PipelineCache created and registered in RenderWorld.");
 
-        // Register the phase queue system that populates render phases from extracted data.
-        // It runs as a prepare system after MeshPrepare (vertex buffers uploaded first).
+        // Runs after MeshPrepare so vertex buffers are uploaded before phase items reference them.
         AddPrepareSystem(new QueueMeshPhaseItems());
         Logger.Debug("QueueMeshPhaseItems prepare system registered.");
 
@@ -124,10 +122,9 @@ public sealed class Renderer : IDisposable
         {
             node.Update(RenderWorld);
 
-            // Gather inputs from connected upstream outputs
             var inputs = Graph.GatherInputs(label, outputStore);
 
-            // Automatic barrier insertion: for TextureView inputs, transition to ShaderReadOnlyOptimal
+            // Auto-barrier: transition TextureView inputs to ShaderReadOnlyOptimal before sampling.
             foreach (var input in inputs)
             {
                 if (input.Type != SlotType.TextureView) continue;
@@ -143,11 +140,10 @@ public sealed class Renderer : IDisposable
                 }
             }
 
-            // Execute the node
             var graphCtx = new RenderGraphContext(inputs, node.Output().Length, RunSubGraph);
             node.Run(graphCtx, renderCtx, RenderWorld);
 
-            // Track output textures as ColorAttachmentOptimal (they were rendered to)
+            // Outputs were rendered to, so they are now in ColorAttachmentOptimal.
             var outputs = graphCtx.GetOutputs();
             for (int i = 0; i < outputs.Length; i++)
             {
@@ -158,7 +154,7 @@ public sealed class Renderer : IDisposable
             outputStore[label] = outputs;
         }
 
-        // End the shared swapchain render pass opened by MainPassNode
+        // End the shared swapchain pass that MainPassNode left open.
         var activePass = RenderWorld.TryGet<ActiveSwapchainPass>();
         activePass?.Dispose();
     }
@@ -172,8 +168,7 @@ public sealed class Renderer : IDisposable
             Logger.Warn($"Sub-graph '{name}' not found.");
             return;
         }
-        // Sub-graph execution would create its own RenderContext and execute similarly.
-        // Deferred to a follow-up iteration.
+        // TODO: implement sub-graph execution (own RenderContext, recursive node iteration).
         Logger.Debug($"Sub-graph '{name}' execution placeholder - not yet implemented.");
     }
 
@@ -222,7 +217,7 @@ public sealed class Renderer : IDisposable
         Graph.Dispose();
         Logger.Debug("Render graph nodes disposed.");
 
-        // Dispose pipeline cache before the graphics device
+        // Pipeline cache must be disposed before the graphics device.
         RenderWorld.TryGet<PipelineCache>()?.Dispose();
         Logger.Debug("Pipeline cache disposed.");
 

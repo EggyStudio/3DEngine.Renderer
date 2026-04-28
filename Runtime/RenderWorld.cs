@@ -53,8 +53,7 @@ public sealed class RenderWorld
     /// </summary>
     public void ClearEntities()
     {
-        // Despawn all entities that have any component.
-        // EcsWorld doesn't expose a "despawn all" - iterate known entities.
+        // EcsWorld doesn't expose a "despawn all", so clear each known render-entity component bucket.
         var meshEntities = Entities.EntitiesWith<RenderMeshInstance>();
         for (int i = meshEntities.Length - 1; i >= 0; i--)
             Entities.Despawn(meshEntities[i]);
@@ -66,7 +65,7 @@ public sealed class RenderWorld
         Entities.BeginFrame();
     }
 
-    // -- Singleton resource API (unchanged) --
+    // -- Singleton resource API --
 
     /// <summary>Returns <c>true</c> if a resource of type <typeparamref name="T"/> is stored.</summary>
     /// <typeparam name="T">The resource type to check for.</typeparam>
