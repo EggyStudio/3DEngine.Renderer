@@ -72,6 +72,13 @@ public sealed class Renderer : IDisposable
         AddPrepareSystem(new QueueMeshPhaseItems());
         Logger.Debug("QueueMeshPhaseItems prepare system registered.");
 
+        // Runs after the queue: walks every queued material, runs MaterialX → SPIR-V codegen
+        // once per unique handle, and caches the result on RenderWorld for downstream draw
+        // functions. The actual per-material pipeline / descriptor binding is the next slice;
+        // until then the registry only feeds diagnostics and keeps the renderer falling back.
+        AddPrepareSystem(new PrepareMaterialPipelines());
+        Logger.Debug("PrepareMaterialPipelines prepare system registered.");
+
         _initialized = true;
         Logger.Info($"Renderer initialized in {sw.ElapsedMilliseconds}ms.");
     }
