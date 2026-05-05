@@ -62,6 +62,10 @@ public sealed class RenderWorld
         for (int i = viewEntities.Length - 1; i >= 0; i--)
             Entities.Despawn(viewEntities[i]);
 
+        var lightEntities = Entities.EntitiesWith<RenderLight>();
+        for (int i = lightEntities.Length - 1; i >= 0; i--)
+            Entities.Despawn(lightEntities[i]);
+
         Entities.BeginFrame();
     }
 
